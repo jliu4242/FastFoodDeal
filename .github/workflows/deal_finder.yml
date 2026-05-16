@@ -1,0 +1,34 @@
+name: Fast Food Deal Finder
+
+on:
+  schedule:
+    # Runs at 9:00 AM UTC on days 1, 5, 9, 13, 17, 21, 25, 29 (~every 4 days)
+    - cron: "0 9 */4 * *"
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+
+jobs:
+  find-deals:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run deal finder
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "587"
+        run: python main.py
