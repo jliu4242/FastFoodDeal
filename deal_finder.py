@@ -74,7 +74,7 @@ def check_deals() -> list[dict]:
 def send_email(deals: list[dict]) -> None:
     sender = os.getenv("EMAIL_SENDER")
     password = os.getenv("EMAIL_PASSWORD")
-    recipient = os.getenv("EMAIL_RECIPIENT")
+    recipients = [r.strip() for r in os.getenv("EMAIL_RECIPIENT", "").split(",") if r.strip()]
     smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
 
@@ -82,7 +82,7 @@ def send_email(deals: list[dict]) -> None:
         raise ValueError("EMAIL_SENDER is not configured in config.env")
     if not password or password == "your_16_char_app_password_here":
         raise ValueError("EMAIL_PASSWORD is not configured in config.env")
-    if not recipient or recipient == "your_email_to_receive_deals@gmail.com":
+    if not recipients:
         raise ValueError("EMAIL_RECIPIENT is not configured in config.env")
 
     today = datetime.now().strftime("%B %d, %Y")
@@ -148,16 +148,16 @@ def send_email(deals: list[dict]) -> None:
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = sender
-    msg["To"] = recipient
+    msg["To"] = ", ".join(recipients)
     msg.attach(MIMEText(text_body, "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
     with smtplib.SMTP(smtp_host, smtp_port) as server:
         server.starttls()
         server.login(sender, password)
-        server.sendmail(sender, recipient, msg.as_string())
+        server.sendmail(sender, recipients, msg.as_string())
 
-    print(f"Email sent to {recipient} with {len(deals)} deal(s).")
+    print(f"Email sent to {', '.join(recipients)} with {len(deals)} deal(s).")
 
 
 def run() -> None:
